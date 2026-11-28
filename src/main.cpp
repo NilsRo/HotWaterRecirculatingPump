@@ -1646,7 +1646,7 @@ void checkValve()
                                     valveOpenDuration > static_cast<unsigned long>(valveMaxOpen) * 60000UL;
       const bool refillPressureTooLow = valveInitFill && valveMaxOpen > 0 &&
                                         valveOpenDuration > static_cast<unsigned long>(valveMaxOpen) * 15000UL &&
-                                        valvePressureAvg <= valvePressureLowParam.value() - 0.2f;
+                                        valvePressure <= valvePressureLowParam.value() - 0.2f;
       if (valveState && (valveOpenTooLong || refillPressureTooLow))
       {
         valveError = true;
