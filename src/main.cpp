@@ -1638,15 +1638,22 @@ void checkValve()
 {
   if (!manualMode)
   {
-    if (!valveError && valveMaxOpen && mqttClient.connected() && valvePressureAvg > 0.0f)
+    if (!valveError && mqttClient.connected() && valvePressureAvg > 0.0f)
     {
-      if (valveState && (((millis() - valveOpenAt) / 60000.0 > valveMaxOpen) || (valvePressureAvg <= valvePressureLowParam.value() - 0.2f) && valveInitFill))
-      // error if valve is opened too long or if the pressure is 0.2 below low pressure setting for longer than quarter of the valveMaxOpen time.
+      // Check valve for issues during filling
+      const unsigned long valveOpenDuration = millis() - valveOpenAt;
+      const bool valveOpenTooLong = valveMaxOpen > 0 &&
+                                    valveOpenDuration > static_cast<unsigned long>(valveMaxOpen) * 60000UL;
+      const bool refillPressureTooLow = valveInitFill && valveMaxOpen > 0 &&
+                                        valveOpenDuration > static_cast<unsigned long>(valveMaxOpen) * 15000UL &&
+                                        valvePressureAvg <= valvePressureLowParam.value() - 0.2f;
+      if (valveState && (valveOpenTooLong || refillPressureTooLow))
       {
         valveError = true;
         valveClose();
         return;
       }
+
       if (!valveState && roundTo(valvePressureAvg, 2) <= roundTo(valvePressureLowParam.value(), 2))
       {
         valveOpen();
