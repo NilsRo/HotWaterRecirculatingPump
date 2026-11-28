@@ -1040,6 +1040,10 @@ String getSysinfoJson()
   object["dhw"]["sensor_ret_connected"] = sensorData.retConnected;
   object["dhw"]["sensor_int_connected"] = sensorData.intConnected;
 
+  if (manualMode)
+    object["valve"]["mode"] = "manual";
+  else
+    object["valve"]["mode"] = "auto";
   object["valve"]["valve_error"] = valveError;
   object["valve"]["valve_initial_fill"] = valveInitFill;
 
