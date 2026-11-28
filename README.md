@@ -67,6 +67,8 @@ On first start the thing will open an Access Point named "Zirkulationspumpe" to 
 5. Define your return temperature to switch off when the water is gone through the whole circulation pipe.
 6. button short press to swtich screen, button long press for testing the relay/pump.
 
+The root status page is embedded in the firmware and refreshes live status data every second without reloading the page. Configuration and firmware partition details are loaded once when the page opens.
+
 ![config page](img/opera_2022-10-31%20213941.png)
 
 ## OLED infos

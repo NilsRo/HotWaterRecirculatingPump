@@ -27,6 +27,7 @@
 #include <esp_ota_ops.h>
 #include <Elog.h>
 #include "average.h"
+#include "root_page.h"
 
 #define STRING_LEN 128
 #define DALLASADRESS_LEN 17
@@ -540,178 +541,92 @@ void handleRoot()
     // -- Captive portal request were already served.
     return;
   }
-  char tempStr[128];
+  String page = FPSTR(ROOT_PAGE);
+  auto *htmlFormatProvider = iotWebConf.getHtmlFormatProvider();
+  page.replace("<!-- IOTWEBCONF_STYLE -->", htmlFormatProvider->getStyle());
+  page.replace("<!-- IOTWEBCONF_HEAD_END -->", htmlFormatProvider->getHeadEnd());
+  page.replace("<!-- IOTWEBCONF_END -->", htmlFormatProvider->getEnd());
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "text/html", page);
+}
 
-  String s = "<!DOCTYPE html><html lang=\"en\"><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1, user-scalable=no\"/>";
-  s += iotWebConf.getHtmlFormatProvider()->getStyle();
-  s += "<title>Warmwater Recirculation Pump</title>";
-  s += iotWebConf.getHtmlFormatProvider()->getHeadEnd();
-  s += "<fieldset id=" + String(mqttGroup.getId()) + ">";
-  s += "<legend>" + String(mqttGroup.label) + "</legend>";
-  s += "<table border = \"0\"><tr>";
-  s += "<td>" + String(mqttServerParam.label) + ": </td>";
-  s += "<td>" + String(mqttServer) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(mqttTopicPathParam.label) + ": </td>";
-  s += "<td>" + String(mqttTopicPath) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(mqttHeaterStatusTopicParam.label) + ": </td>";
-  s += "<td>" + String(mqttHeaterStatusTopic) + " - " + String(mqttHeaterStatusValue) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(mqttPumpTopicParam.label) + ": </td>";
-  s += "<td>" + String(mqttPumpTopic) + " - " + String(mqttPumpValue) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(mqttThermalDesinfectionTopicParam.label) + ": </td>";
-  s += "<td>" + String(mqttThermalDesinfectionTopic) + " - " + String(mqttThermalDesinfectionValue) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(mqttValvePressureTopicParam.label) + ": </td>";
-  s += "<td>" + String(mqttValvePressureTopic) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>status: </td>";
-  if (mqttClient.connected())
-    s += "<td>connected</td>";
-  else
-    s += "<td>disconnected</td>";
-  s += "</tr><tr>";
-  s += "<td>last disconnect reason: </td>";
-  s += "<td>" + mqttDisconnectReason + "</td>";
-  s += "</tr><tr>";
-  s += "<td>last disconnect: </td>";
-  s += "<td>" + String(mqttDisconnectTime) + "</td>";
-  s += "</tr><tr>";
-  s += "</tr></table></fieldset>";
+void handleRootConfig()
+{
+  JsonDocument object;
+  String json;
+  char tempStr[16];
 
-  s += "<fieldset id=" + String(ntpGroup.getId()) + ">";
-  s += "<legend>" + String(ntpGroup.label) + "</legend>";
-  s += "<table border = \"0\"><tr>";
-  s += "<td>" + String(ntpServerParam.label) + ": </td>";
-  s += "<td>" + String(ntpServer) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(ntpTimezoneParam.label) + ": </td>";
-  s += "<td>" + String(ntpTimezone) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>actual local time: </td>";
-  strftime(tempStr, 40, "%d.%m.%Y %T", &localTime);
-  s += "<td>" + String(tempStr) + "</td>";
-  s += "</tr></table></fieldset>";
-
-  s += "<fieldset id=" + String(tempGroup.getId()) + ">";
-  s += "<legend>" + String(tempGroup.label) + "</legend>";
-  s += "<table border = \"0\"><tr>";
-  s += "<td>" + String(tempOutParam.label) + ": </td>";
-  s += "<td>";
-  s += tempOutParam.value();
-  dtostrf(sensorData.tempOut, 2, 2, tempStr);
-  s += " / " + String(tempStr) + "&#8451;";
-  s += "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(tempRetParam.label) + ": </td>";
-  s += "<td>";
-  s += tempRetParam.value();
-  dtostrf(sensorData.tempRet, 2, 2, tempStr);
-  s += " / " + String(tempStr) + "&#8451;";
-  s += "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(tempIntParam.label) + ": </td>";
-  s += "<td>";
-  s += tempIntParam.value();
-  dtostrf(sensorData.tempInt, 2, 2, tempStr);
-  s += " / " + String(tempStr) + "&#8451;";
-  s += "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(tempRetDiffParam.label) + ": </td>";
-  s += "<td>";
-  s += tempRetDiffParam.value();
-  s += "&#8451;</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(tempDiffTriggerParam.label) + ": </td>";
-  s += "<td>";
+  object["mqttServer"] = mqttServer;
+  object["mqttTopicPath"] = mqttTopicPath;
+  object["mqttHeaterStatusTopic"] = mqttHeaterStatusTopic;
+  object["mqttHeaterStatusValue"] = mqttHeaterStatusValue;
+  object["mqttPumpTopic"] = mqttPumpTopic;
+  object["mqttPumpValue"] = mqttPumpValue;
+  object["mqttDesinfectionTopic"] = mqttThermalDesinfectionTopic;
+  object["mqttDesinfectionValue"] = mqttThermalDesinfectionValue;
+  object["mqttPressureTopic"] = mqttValvePressureTopic;
+  object["ntpServer"] = ntpServer;
+  object["ntpTimezone"] = ntpTimezone;
+  object["tempOutName"] = tempOutParam.value();
+  object["tempRetName"] = tempRetParam.value();
+  object["tempIntName"] = tempIntParam.value();
+  object["tempRetDiff"] = tempRetDiffParam.value();
   dtostrf(tempDiffTrigger, 2, 3, tempStr);
-  s += tempStr;
-  s += "&#8451;</td>";
-  s += "</tr></table></fieldset>";
+  object["tempDiffTrigger"] = tempStr;
+  object["valvePressureHigh"] = valvePressureHighParam.value();
+  object["valvePressureLow"] = valvePressureLowParam.value();
+  object["runningFirmware"] = esp_ota_get_running_partition()->label;
+  object["nextFirmware"] = esp_ota_get_next_update_partition(NULL)->label;
 
-  s += "<fieldset id=" + String(valveGroup.getId()) + ">";
-  s += "<legend>" + String(valveGroup.label) + "</legend>";
-  s += "<table border = \"0\"><tr>";
-  s += "<td>" + String(valvePressureHighParam.label) + ": </td>";
-  s += "<td>" + String(valvePressureHighParam.value()) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(valvePressureLowParam.label) + ": </td>";
-  s += "<td>" + String(valvePressureLowParam.value()) + "</td>";
-  s += "</tr><tr>";
-  s += "<td>" + String(mqttValvePressureTopicParam.label) + ": </td>";
-  s += "<td>" + String(valvePressure) + " / " + String(valvePressureAvg) + " avg. </td>";
-  s += "</tr></table></fieldset>";
+  serializeJson(object, json);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", json);
+}
 
-  s += "<fieldset id=\"status\">";
-  s += "<legend>Status</legend>";
-  s += "<p>status pump: ";
-  s += getStatus();
-  if (pumpRunning)
-    s += "<p>pump: running";
-  else
-    s += "<p>pump: stopped";
-  if (valveError)
-    s += "<p>status valve : error (<a href=/resetValveError>reset</a>)";
-  else
-    s += "<p>status valve : ok";
-  if (valveState)
-  {
-    s += "<p>valve: open (";
-    dtostrf((millis() - valveOpenAt) / 60000.0, 4, 0, tempStr);
-    s += tempStr;
-    s += " min)";
-  }
-  else
-  {
-    s += "<p>valve: closed (opened for ";
-    dtostrf((valveCloseAt - valveOpenAt) / 60000.0, 4, 0, tempStr);
-    s += tempStr;
-    s += " min)";
-  }
-  s += "<p><h3>" + String(nils_length(valveHist)) + " Last valve actions</h3>";
-  for (int i = 0; i < nils_length(valveHist); i++)
-  { // display last pumpOn Events in right order
-    short arrIndex = mod((((int)valveHistCnt) - i), nils_length(valveHist));
-    sprintf(tempStr, "%02d", i + 1);
-    s += String(tempStr) + ": " + valveHist[arrIndex] + "<br>";
-  }
-  s += "<p><h3>" + String(nils_length(pump)) + " Last pump actions</h3>";
-  for (int i = 0; i < nils_length(pump); i++)
-  { // display last pumpOn Events in right order
-    short arrIndex = mod((((int)pumpCnt) - i), nils_length(pump));
-    sprintf(tempStr, "%02d", i + 1);
-    s += String(tempStr) + ": " + pump[arrIndex] + "<br>";
-  }
+void handleRootStatus()
+{
+  JsonDocument object;
+  String json;
+  char tempStr[40];
+
+  strftime(tempStr, sizeof(tempStr), "%d.%m.%Y %T", &localTime);
+  object["mqttConnected"] = mqttClient.connected();
+  object["mqttDisconnectReason"] = mqttDisconnectReason;
+  object["mqttDisconnectTime"] = mqttDisconnectTime;
+  object["localTime"] = tempStr;
+  object["tempOut"] = sensorData.tempOut;
+  object["tempRet"] = sensorData.tempRet;
+  object["tempInt"] = sensorData.tempInt;
+  object["valvePressure"] = valvePressure;
+  object["valvePressureAvg"] = static_cast<float>(valvePressureAvg);
+  object["pumpStatus"] = getStatus();
+  object["pumpRunning"] = pumpRunning;
+  object["valveError"] = valveError;
+  object["valveOpen"] = valveState;
+  const unsigned long valveDuration = valveState ? millis() - valveOpenAt : valveCloseAt - valveOpenAt;
+  object["valveDurationMinutes"] = valveDuration / 60000.0f;
   uptime::calculateUptime();
-  sprintf(tempStr, "%04u Tage %02u:%02u:%02u", uptime::getDays(), uptime::getHours(), uptime::getMinutes(), uptime::getSeconds());
-  s += "<p>uptime: " + String(tempStr);
-  s += "<p>last reset reason: " + verbose_print_reset_reason(esp_reset_reason());
-  // s += "<p>";
-  // switch (esp_core_dump_image_check())
-  // {
-  // case ESP_OK:
-  //   s += "<a href=/coredump>core dump found</a> - <a href=/deletecoredump>delete core dump</a>";
-  //   break;
-  // case ESP_ERR_NOT_FOUND:
-  //   s += "no core dump found";
-  //   break;
-  // case ESP_ERR_INVALID_SIZE:
-  //   s += "core dump with invalid size - <a href=/deletecoredump>delete core dump</a>";
-  //   break;
-  // case ESP_ERR_INVALID_CRC:
-  //   s += "core dump with invalid CRC - <a href=/deletecoredump>delete core dump</a>";
-  // }
-  const esp_partition_t *running = esp_ota_get_running_partition();
-  const esp_partition_t *next = esp_ota_get_next_update_partition(NULL);
-  s += "<p>Firmware: running  " + String(running->label) + " - OTA updates " + String(next->label) + "</p>";
+  snprintf(tempStr, sizeof(tempStr), "%04u Tage %02u:%02u:%02u",
+           uptime::getDays(), uptime::getHours(), uptime::getMinutes(), uptime::getSeconds());
+  object["uptime"] = tempStr;
+  object["resetReason"] = verbose_print_reset_reason(esp_reset_reason());
 
-  s += "</fieldset>";
+  JsonArray valveHistory = object["valveHistory"].to<JsonArray>();
+  for (int i = 0; i < nils_length(valveHist); i++)
+  {
+    short arrIndex = mod(static_cast<int>(valveHistCnt) - i, nils_length(valveHist));
+    valveHistory.add(valveHist[arrIndex]);
+  }
+  JsonArray pumpHistory = object["pumpHistory"].to<JsonArray>();
+  for (int i = 0; i < nils_length(pump); i++)
+  {
+    short arrIndex = mod(static_cast<int>(pumpCnt) - i, nils_length(pump));
+    pumpHistory.add(pump[arrIndex]);
+  }
 
-  s += "<p>Go to <a href='config'>Configuration</a>";
-  s += iotWebConf.getHtmlFormatProvider()->getEnd();
-  server.send(200, "text/html", s);
+  serializeJson(object, json);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", json);
 }
 
 void configSaved()
@@ -1916,6 +1831,8 @@ void setup()
   server.on("/config", []() {
     iotWebConf.handleConfig();
   });
+  server.on("/api/root/config", handleRootConfig);
+  server.on("/api/root/status", handleRootStatus);
   server.onNotFound([]()
                     { iotWebConf.handleNotFound(); });
   server.on("/coredump", handleCoreDump);
