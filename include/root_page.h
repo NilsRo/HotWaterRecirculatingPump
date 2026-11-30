@@ -14,6 +14,7 @@ static const char ROOT_PAGE[] PROGMEM = R"ROOTPAGE(
   <h1>Warmwater Recirculation Pump</h1>
   <p id="configError" class="error" role="alert"></p>
   <p id="statusError" class="error" role="alert"></p>
+  <p id="historyError" class="error" role="alert"></p>
   <fieldset>
     <legend>MQTT</legend>
     <table>
@@ -132,17 +133,28 @@ static const char ROOT_PAGE[] PROGMEM = R"ROOTPAGE(
         setText("valveState", data.valveOpen
           ? "open (" + data.valveDurationMinutes.toFixed(0) + " min)"
           : "closed (opened for " + data.valveDurationMinutes.toFixed(0) + " min)");
-        showHistory("valveHistory", data.valveHistory);
-        showHistory("pumpHistory", data.pumpHistory);
         setText("uptime", data.uptime);
         setText("resetReason", data.resetReason);
       } catch (error) {
         setText("statusError", "Unable to refresh status: " + error.message);
       }
     };
+    const refreshHistory = async () => {
+      try {
+        const data = await fetchJson("/api/root/history");
+        setText("historyError", "");
+        showHistory("valveHistory", data.valveHistory);
+        showHistory("pumpHistory", data.pumpHistory);
+      } catch (error) {
+        setText("historyError", "Unable to refresh history: " + error.message);
+      }
+    };
     loadConfig();
+    setInterval(loadConfig, 10000);
     refreshStatus();
     setInterval(refreshStatus, 1000);
+    refreshHistory();
+    setInterval(refreshHistory, 5000);
   </script>
   <!-- IOTWEBCONF_END -->
 )ROOTPAGE";

@@ -611,6 +611,16 @@ void handleRootStatus()
   object["uptime"] = tempStr;
   object["resetReason"] = verbose_print_reset_reason(esp_reset_reason());
 
+  serializeJson(object, json);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", json);
+}
+
+void handleRootHistory()
+{
+  JsonDocument object;
+  String json;
+
   JsonArray valveHistory = object["valveHistory"].to<JsonArray>();
   for (int i = 0; i < nils_length(valveHist); i++)
   {
@@ -1833,6 +1843,7 @@ void setup()
   });
   server.on("/api/root/config", handleRootConfig);
   server.on("/api/root/status", handleRootStatus);
+  server.on("/api/root/history", handleRootHistory);
   server.onNotFound([]()
                     { iotWebConf.handleNotFound(); });
   server.on("/coredump", handleCoreDump);
